@@ -1,7 +1,7 @@
 """
 配置管理模块
 
-管理 AutoContainer 的全局配置,包括 API 密钥、默认设置等。
+管理 AutoContainer 的全局配置，支持所有 OpenAI API 兼容的 LLM。
 """
 
 import os
@@ -12,24 +12,38 @@ from pathlib import Path
 class Config:
     """配置管理类"""
     
-    # API 配置
-    GEMINI_API_KEY: Optional[str] = os.getenv("GEMINI_API_KEY")
+    # ==================== LLM 工作模式 ====================
+    
+    # LLM 工作模式: api (API自动化) 或 manual (手动模式)
+    LLM_MODE: str = os.getenv("LLM_MODE", "api")
+    
+    # ==================== OpenAI API 兼容配置 ====================
+    
+    # API 基础 URL (支持所有 OpenAI API 兼容的服务)
+    OPENAI_API_BASE: str = os.getenv(
+        "OPENAI_API_BASE",
+        "https://api.openai.com/v1"
+    )
+    
+    # API 密钥
     OPENAI_API_KEY: Optional[str] = os.getenv("OPENAI_API_KEY")
     
-    # 默认 LLM 提供商 (gemini 或 openai)
-    DEFAULT_LLM_PROVIDER: str = os.getenv("DEFAULT_LLM_PROVIDER", "gemini")
+    # 模型名称
+    OPENAI_MODEL_NAME: str = os.getenv("OPENAI_MODEL_NAME", "gpt-4")
     
-    # Gemini 模型配置
-    GEMINI_MODEL: str = os.getenv("GEMINI_MODEL", "gemini-2.0-flash-exp")
+    # ==================== 备用 API 配置（可选）====================
     
-    # OpenAI 模型配置
-    OPENAI_MODEL: str = os.getenv("OPENAI_MODEL", "gpt-4")
+    FALLBACK_API_BASE: Optional[str] = os.getenv("FALLBACK_API_BASE")
+    FALLBACK_API_KEY: Optional[str] = os.getenv("FALLBACK_API_KEY")
+    FALLBACK_MODEL_NAME: Optional[str] = os.getenv("FALLBACK_MODEL_NAME")
     
-    # 日志配置
+    # ==================== 日志配置 ====================
+    
     LOG_LEVEL: str = os.getenv("LOG_LEVEL", "INFO")
     LOG_FILE: Optional[str] = os.getenv("LOG_FILE")
     
-    # Scanner 配置
+    # ==================== Scanner 配置 ====================
+    
     # 需要忽略的目录模式列表
     IGNORE_DIRS: list = [
         ".git", "node_modules", "__pycache__", ".pytest_cache",
@@ -62,10 +76,10 @@ class Config:
     ]
     
     # 最大上下文文件大小（字节）
-    MAX_FILE_SIZE: int = 1024 * 1024  # 1MB
+    MAX_FILE_SIZE: int = int(os.getenv("MAX_FILE_SIZE", 1024 * 1024))  # 1MB
     
     # 自我修复最大尝试次数
-    MAX_RETRY_ATTEMPTS: int = 3
+    MAX_RETRY_ATTEMPTS: int = int(os.getenv("MAX_RETRY_ATTEMPTS", 3))
     
     @classmethod
     def validate(cls) -> bool:
@@ -75,13 +89,25 @@ class Config:
         Returns:
             bool: 配置是否有效
         """
-        if cls.DEFAULT_LLM_PROVIDER == "gemini" and not cls.GEMINI_API_KEY:
-            raise ValueError("GEMINI_API_KEY 未设置。请在 .env 文件中配置或通过环境变量设置。")
+        # 如果是 API 模式，必须配置 API Key
+        if cls.LLM_MODE == "api" and not cls.OPENAI_API_KEY:
+            return False
         
-        if cls.DEFAULT_LLM_PROVIDER == "openai" and not cls.OPENAI_API_KEY:
-            raise ValueError("OPENAI_API_KEY 未设置。请在 .env 文件中配置或通过环境变量设置。")
+        # 手动模式不需要 API Key
+        if cls.LLM_MODE == "manual":
+            return True
         
         return True
+    
+    @classmethod
+    def is_api_mode(cls) -> bool:
+        """检查是否为 API 自动化模式"""
+        return cls.LLM_MODE == "api"
+    
+    @classmethod
+    def is_manual_mode(cls) -> bool:
+        """检查是否为手动模式"""
+        return cls.LLM_MODE == "manual"
     
     @classmethod
     def get_templates_dir(cls) -> Path:
@@ -92,3 +118,36 @@ class Config:
             Path: 模板目录路径
         """
         return Path(__file__).parent.parent / "templates"
+    
+    @classmethod
+    def get_llm_info(cls) -> str:
+        """
+        获取 LLM 配置信息
+        
+        Returns:
+            str: LLM 配置信息字符串
+        """
+        if cls.is_manual_mode():
+            return "手动模式 (Manual Mode)"
+        else:
+            # 从 API Base URL 推断提供商
+            provider = "Unknown"
+            if "openai.com" in cls.OPENAI_API_BASE:
+                provider = "OpenAI"
+            elif "generativelanguage.googleapis.com" in cls.OPENAI_API_BASE:
+                provider = "Gemini"
+            elif "deepseek.com" in cls.OPENAI_API_BASE:
+                provider = "DeepSeek"
+            elif "aliyuncs.com" in cls.OPENAI_API_BASE:
+                provider = "阿里云百炼"
+            elif "bigmodel.cn" in cls.OPENAI_API_BASE:
+                provider = "智谱 AI"
+            elif "moonshot.cn" in cls.OPENAI_API_BASE:
+                provider = "Moonshot"
+            elif "siliconflow.cn" in cls.OPENAI_API_BASE:
+                provider = "硅基流动"
+            elif "localhost" in cls.OPENAI_API_BASE or "127.0.0.1" in cls.OPENAI_API_BASE:
+                provider = "本地 Ollama"
+            
+            return f"API 模式 - {provider} ({cls.OPENAI_MODEL_NAME})"
+
