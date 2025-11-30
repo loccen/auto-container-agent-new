@@ -1,0 +1,48 @@
+{
+  "name": "{{ project_name }}",
+  "dockerComposeFile": "docker-compose.yml",
+  "service": "{{ service_name }}",
+  "workspaceFolder": "/app",
+  
+  "customizations": {
+    "vscode": {
+      "settings": {
+        {% if language == 'python' %}
+        "python.defaultInterpreterPath": "/usr/local/bin/python",
+        "python.linting.enabled": true,
+        "python.linting.pylintEnabled": true,
+        "python.formatting.provider": "black"
+        {% elif language == 'javascript' or language == 'nodejs' %}
+        "javascript.validate.enable": true,
+        "typescript.validate.enable": true,
+        "eslint.enable": true"
+        {% elif language == 'java' %}
+        "java.home": "/usr/lib/jvm/java-{{ language_version }}-openjdk"
+        {% elif language == 'go' %}
+        "go.gopath": "/go",
+        "go.toolsGopath": "/go/bin"
+        {% endif %}
+      },
+      
+      "extensions": [
+        {% if language == 'python' %}
+        "ms-python.python",
+        "ms-python.vscode-pylance"
+        {% elif language == 'javascript' or language == 'nodejs' %}
+        "dbaeumer.vscode-eslint",
+        "esbenp.prettier-vscode"
+        {% elif language == 'java' %}
+        "vscjava.vscode-java-pack"
+        {% elif language == 'go' %}
+        "golang.go"
+        {% endif %}
+      ]
+    }
+  },
+  
+  "forwardPorts": {{ ports | tojson }},
+  
+  "postCreateCommand": "{{ post_create_command | default('echo Container created') }}",
+  
+  "remoteUser": "appuser"
+}

@@ -1,0 +1,67 @@
+# 第一阶段：构建阶段
+# 使用官方基础镜像进行构建
+FROM {{ base_image }}:{{ language_version }} AS builder
+
+# 设置工作目录
+WORKDIR /app
+
+# 复制依赖文件
+{% if dependency_files %}
+{% for file in dependency_files %}
+COPY {{ file }} .
+{% endfor %}
+{% endif %}
+
+# 安装依赖
+{% if install_commands %}
+{% for cmd in install_commands %}
+RUN {{ cmd }}
+{% endfor %}
+{% endif %}
+
+# 复制源代码
+COPY . .
+
+{% if build_commands %}
+# 构建应用
+{% for cmd in build_commands %}
+RUN {{ cmd }}
+{% endfor %}
+{% endif %}
+
+# 第二阶段：生产阶段
+FROM {{ base_image }}:{{ language_version }}{% if use_slim %}-slim{% endif %} AS production
+
+# 创建非 root 用户
+RUN {% if language == 'python' %}adduser --disabled-password --gecos '' appuser{% elif language == 'javascript' or language == 'nodejs' %}addgroup -g 1000 appuser && adduser -D -u 1000 -G appuser appuser{% else %}useradd -m -u 1000 appuser{% endif %}
+
+# 设置工作目录
+WORKDIR /app
+
+# 从构建阶段复制依赖和应用
+{% if copy_from_builder %}
+{% for src, dest in copy_from_builder %}
+COPY --from=builder {{ src }} {{ dest }}
+{% endfor %}
+{% else %}
+COPY --from=builder /app /app
+{% endif %}
+
+# 切换到非 root 用户
+USER appuser
+
+# 暴露端口
+{% if ports %}
+{% for port in ports %}
+EXPOSE {{ port }}
+{% endfor %}
+{% endif %}
+
+# 健康检查
+{% if health_check %}
+HEALTHCHECK --interval=30s --timeout=3s --start-period=40s --retries=3 \
+  CMD {{ health_check }}
+{% endif %}
+
+# 启动命令
+CMD {{ entry_command }}
