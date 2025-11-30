@@ -68,17 +68,45 @@ DEFAULT_LLM_PROVIDER=gemini
 ### 使用示例
 
 ```bash
-# 分析项目并生成 Docker 配置
-autocontainer init ./my-project
+# 1. 初始化项目（扫描、分析、生成配置）
+autocontainer init
 
-# 构建 Docker 镜像
+# 2. 构建 Docker 镜像
 autocontainer build
 
-# 启动开发环境
-autocontainer up dev
+# 3. 启动容器
+autocontainer up
 
-# 启动生产环境
-autocontainer up prod
+# 4. 停止容器
+autocontainer down
+```
+
+### CLI 命令
+
+```bash
+autocontainer init [PROJECT_PATH]    # 初始化并生成 Docker 配置
+autocontainer build                  # 构建 Docker 镜像
+autocontainer up                     # 启动 Docker 容器
+autocontainer down                   # 停止容器
+autocontainer config                 # 显示配置信息
+```
+
+### 完整示例
+
+```bash
+# 初始化示例项目
+cd examples/sample-python
+autocontainer init -f
+
+# 构建并启动
+autocontainer build
+autocontainer up
+
+# 访问应用
+curl http://localhost:5000
+
+# 停止
+autocontainer down
 ```
 
 ## 📋 支持的项目类型
