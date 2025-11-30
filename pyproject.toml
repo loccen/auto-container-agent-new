@@ -1,0 +1,77 @@
+[build-system]
+requires = ["setuptools>=65.0", "wheel"]
+build-backend = "setuptools.build_meta"
+
+[project]
+name = "autocontainer-agent"
+version = "0.1.0"
+description = "基于 LLM 的 Docker 环境自动化生成工具"
+authors = [
+    {name = "AutoContainer Team"}
+]
+readme = "README.md"
+requires-python = ">=3.9"
+license = {text = "MIT"}
+keywords = ["docker", "devops", "llm", "automation", "containerization"]
+classifiers = [
+    "Development Status :: 3 - Alpha",
+    "Intended Audience :: Developers",
+    "Topic :: Software Development :: Build Tools",
+    "License :: OSI Approved :: MIT License",
+    "Programming Language :: Python :: 3",
+    "Programming Language :: Python :: 3.9",
+    "Programming Language :: Python :: 3.10",
+    "Programming Language :: Python :: 3.11",
+]
+
+dependencies = [
+    "google-generativeai>=0.3.0",
+    "openai>=1.0.0",
+    "jinja2>=3.1.0",
+    "typer>=0.9.0",
+    "rich>=13.0.0",
+    "pyyaml>=6.0",
+    "toml>=0.10.0",
+    "jsonschema>=4.17.0",
+    "loguru>=0.7.0",
+    "python-dotenv>=1.0.0",
+    "pathspec>=0.11.0",
+]
+
+[project.optional-dependencies]
+dev = [
+    "pytest>=7.4.0",
+    "pytest-cov>=4.1.0",
+    "black>=23.0.0",
+    "flake8>=6.0.0",
+    "mypy>=1.4.0",
+]
+
+[project.scripts]
+autocontainer = "autocontainer.cli:app"
+
+[project.urls]
+Homepage = "https://github.com/autocontainer/autocontainer-agent"
+Repository = "https://github.com/autocontainer/autocontainer-agent"
+
+[tool.setuptools.packages.find]
+where = ["."]
+include = ["autocontainer*"]
+
+[tool.black]
+line-length = 100
+target-version = ['py39', 'py310', 'py311']
+include = '\.pyi?$'
+
+[tool.mypy]
+python_version = "3.9"
+warn_return_any = true
+warn_unused_configs = true
+disallow_untyped_defs = true
+
+[tool.pytest.ini_options]
+testpaths = ["tests"]
+python_files = ["test_*.py"]
+python_classes = ["Test*"]
+python_functions = ["test_*"]
+addopts = "-v --cov=autocontainer --cov-report=html --cov-report=term"

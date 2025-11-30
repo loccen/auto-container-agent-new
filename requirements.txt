@@ -1,0 +1,19 @@
+# 项目依赖配置
+google-generativeai>=0.3.0
+openai>=1.0.0
+jinja2>=3.1.0
+typer>=0.9.0
+rich>=13.0.0
+pyyaml>=6.0
+toml>=0.10.0
+jsonschema>=4.17.0
+loguru>=0.7.0
+python-dotenv>=1.0.0
+pathspec>=0.11.0
+
+# 开发依赖
+pytest>=7.4.0
+pytest-cov>=4.1.0
+black>=23.0.0
+flake8>=6.0.0
+mypy>=1.4.0
